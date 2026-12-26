@@ -257,8 +257,25 @@ const Commercial = () => {
 
   const handleMarkDelivered = async (saleId: string) => {
     try {
+      // Contrôle de valorisation : sans coût (CMP ou coût unitaire), aucune écriture de coût des ventes (736/361) n'est générée.
+      const { data: unvalued } = await supabase
+        .from("sale_items")
+        .select("inventory_items!inner(name, cmp, unit_cost)")
+        .eq("sale_id", saleId)
+        .is("deleted_at", null);
+      const missingCost = (unvalued ?? [])
+        .map((r: any) => r.inventory_items)
+        .filter((i: any) => i && !Number(i.cmp) && !Number(i.unit_cost))
+        .map((i: any) => i.name);
       await updateSale({ id: saleId, sale_status: "completed" });
       toast({ title: "Livraison confirmée", description: "Le stock a été déduit définitivement de l'entrepôt" });
+      if (missingCost.length > 0) {
+        toast({
+          title: "Coût des ventes non comptabilisé",
+          description: `Aucun coût unitaire n'est renseigné pour : ${[...new Set(missingCost)].join(", ")}. Valorisez cet article (Stocks) pour que le coût des ventes et la valeur du stock soient justes.`,
+          variant: "destructive",
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ["sales"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-items"] });
       queryClient.invalidateQueries({ queryKey: ["stock-stats"] });
