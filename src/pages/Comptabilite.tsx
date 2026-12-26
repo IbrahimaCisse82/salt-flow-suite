@@ -1252,7 +1252,7 @@ const Comptabilite = () => {
                             <div className="flex items-center justify-between">
                               <div>
                                 <p className="font-semibold">{invoice.clientName}</p>
-                                <p className="text-sm text-muted-foreground">Facture {invoice.id} - {invoice.invoiceDate}</p>
+                                <p className="text-sm text-muted-foreground">Facture {invoice.invoiceNumber} - {invoice.invoiceDate}</p>
                               </div>
                             </div>
                             <div className="grid grid-cols-4 gap-4 text-sm">
@@ -1305,7 +1305,7 @@ const Comptabilite = () => {
                             <div className="flex items-center justify-between">
                               <div>
                                 <p className="font-semibold">{invoice.clientName}</p>
-                                <p className="text-sm text-muted-foreground">Facture {invoice.id} - {invoice.invoiceDate}</p>
+                                <p className="text-sm text-muted-foreground">Facture {invoice.invoiceNumber} - {invoice.invoiceDate}</p>
                               </div>
                             </div>
                             <div className="grid grid-cols-4 gap-4 text-sm">
@@ -1898,7 +1898,7 @@ const Comptabilite = () => {
                   <div className="p-4 bg-muted/30 rounded-lg">
                     <p className="text-sm text-muted-foreground">Client</p>
                     <p className="font-semibold text-lg">{selectedInvoice.clientName}</p>
-                    <p className="text-xs text-muted-foreground mt-1">Facture {selectedInvoice.id}</p>
+                    <p className="text-xs text-muted-foreground mt-1">Facture {selectedInvoice.invoiceNumber}</p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4 p-4 bg-primary/10 rounded-lg">
