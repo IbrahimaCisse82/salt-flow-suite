@@ -20,14 +20,23 @@
    const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
    const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
    const [activeTab, setActiveTab] = useState("to_pay");
+
+  // Une commande est payable tant qu'il reste un solde, y compris après réception
+  const PAYABLE_STATUSES = ["approved", "partially_paid", "partially_received", "received", "paid"];
+  const remainingOf = (o: { total_amount?: number | null; total_paid?: number | null }) =>
+    (o.total_amount || 0) - (o.total_paid || 0);
+  const isPayable = (o: { status: string; total_amount?: number | null; total_paid?: number | null }) =>
+    PAYABLE_STATUSES.includes(o.status) && remainingOf(o) > 0.005;
+  const isSettled = (o: { status: string; total_amount?: number | null; total_paid?: number | null }) =>
+    ["paid", "partially_received", "received"].includes(o.status) && (o.total_amount || 0) > 0 && remainingOf(o) <= 0.005;
  
    // Filtrer les commandes selon l'onglet
    const filteredOrders = purchaseOrders?.filter(order => {
      if (activeTab === "to_pay") {
-       return ["approved", "partially_paid"].includes(order.status);
+       return isPayable(order);
      }
      if (activeTab === "paid") {
-       return ["paid", "partially_received", "received"].includes(order.status);
+       return isSettled(order);
      }
      if (activeTab === "refunds") {
        // Commandes modifiées avec moins à payer
@@ -38,9 +47,9 @@
    }) || [];
  
    // Statistiques
-   const toPayCount = purchaseOrders?.filter(o => ["approved", "partially_paid"].includes(o.status)).length || 0;
+   const toPayCount = purchaseOrders?.filter(o => isPayable(o)).length || 0;
    const totalToPay = purchaseOrders
-     ?.filter(o => ["approved", "partially_paid"].includes(o.status))
+     ?.filter(o => isPayable(o))
      .reduce((sum, o) => sum + ((o.total_amount || 0) - (o.total_paid || 0)), 0) || 0;
  
    const handleOpenPayment = (order: PurchaseOrderWithSupplier) => {
