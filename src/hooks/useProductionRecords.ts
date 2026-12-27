@@ -16,6 +16,8 @@ export interface CreateProductionRecordInput {
   team_id?: string | null;
   status?: string | null;
   warehouse_id?: string | null;
+  /** Coût de revient (FCFA/t) : valorise le stock (CMP) et déclenche l'écriture 361/736 */
+  cost_per_ton?: number | string | null;
 }
 
 export const useProductionRecords = () => {
@@ -53,6 +55,7 @@ export const useCreateProductionRecord = () => {
       }
 
       const quantity = ensureNumber(input.quantity);
+      const costPerTon = Math.max(0, Number(input.cost_per_ton ?? 0) || 0);
       if (!quantity || quantity <= 0) {
         throw new Error("La quantité doit être supérieure à 0");
       }
@@ -151,6 +154,8 @@ export const useCreateProductionRecord = () => {
             team_id: input.team_id ?? null,
             status: cleanString(input.status ?? undefined) || 'completed',
             warehouse_id: input.warehouse_id ?? null,
+            cost_per_ton: costPerTon,
+            estimated_value: Math.round(costPerTon * quantity),
           })
           .select()
           .single();
@@ -198,7 +203,7 @@ export const useCreateProductionRecord = () => {
           itemId: inventoryItemId,
           quantity: quantity,
           movementType: 'entry',
-          unitCost: 0,
+          unitCost: costPerTon,
           warehouseTo: input.warehouse_id ?? undefined,
           referenceType: 'production',
           referenceId: record.id,
@@ -224,6 +229,8 @@ export const useCreateProductionRecord = () => {
           team_id: input.team_id ?? null,
           status: cleanString(input.status ?? undefined) || 'completed',
           warehouse_id: input.warehouse_id ?? null,
+          cost_per_ton: costPerTon,
+          estimated_value: Math.round(costPerTon * quantity),
         })
         .select()
         .single();

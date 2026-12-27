@@ -57,6 +57,7 @@ import { useBassins } from "@/hooks/useBassins";
 import { useTeams } from "@/hooks/useTeams";
 import { useInventoryItems } from "@/hooks/useInventoryItems";
 import { useQuery } from "@tanstack/react-query";
+import { CostPerTonCalculator } from "@/components/Analytics/CostPerTonCalculator";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -74,7 +75,8 @@ const Production = () => {
     quality: "",
     team: "",
     status: "completed",
-    warehouse: ""
+    warehouse: "",
+    costPerTon: ""
   });
 
   // Fetch data from database
@@ -91,6 +93,21 @@ const Production = () => {
       setFormData(prev => ({ ...prev, team: recolteTeam.id }));
     }
   }, [recolteTeam?.id]);
+  // Dernier coût de revient calculé (validé de préférence) : proposé par défaut à la récolte
+  const { data: suggestedCost = 0 } = useQuery({
+    queryKey: ['suggested-cost-per-ton'],
+    queryFn: async () => {
+      const { data } = await (supabase as any)
+        .from('cost_per_ton')
+        .select('cout_par_tonne, status, created_at')
+        .gt('cout_par_tonne', 0)
+        .order('created_at', { ascending: false })
+        .limit(10);
+      const rows = (data || []) as any[];
+      const pick = rows.find(r => r.status === 'validated') || rows[0];
+      return Number(pick?.cout_par_tonne || 0);
+    },
+  });
   const { qualityTests, isLoading: qualityLoading } = useQualityTests();
   const { certificates, isLoading: certificatesLoading } = useQualityCertificates();
 
@@ -171,6 +188,7 @@ const Production = () => {
         team_id: formData.team || null,
         status: formData.status || 'completed',
         warehouse_id: formData.warehouse || null,
+        cost_per_ton: formData.costPerTon !== "" ? Number(formData.costPerTon) : suggestedCost,
       });
 
       setIsDialogOpen(false);
@@ -183,6 +201,7 @@ const Production = () => {
         team: "",
         status: "completed",
         warehouse: "",
+        costPerTon: "",
       });
     } catch (error: any) {
       // onError in the mutation already shows a toast, so we don't duplicate
@@ -271,6 +290,24 @@ const Production = () => {
                     placeholder="Ex: 15.5"
                     required
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="costPerTon">Coût de revient (FCFA / tonne)</Label>
+                  <Input
+                    id="costPerTon"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={formData.costPerTon}
+                    onChange={(e) => setFormData({...formData, costPerTon: e.target.value})}
+                    placeholder={suggestedCost > 0 ? `Dernier coût de revient : ${suggestedCost}` : "Ex: 12000"}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {suggestedCost > 0
+                      ? "Laissé vide, le dernier coût de revient calculé est appliqué."
+                      : "Aucun coût de revient calculé : sans valeur, le stock entre à 0 et le coût des ventes n'est pas comptabilisé."}
+                  </p>
                 </div>
 
                 <div className="space-y-2">
@@ -363,6 +400,7 @@ const Production = () => {
               <TabsTrigger value="production">Production</TabsTrigger>
               <TabsTrigger value="quality">Qualité</TabsTrigger>
               <TabsTrigger value="traceability">Traçabilité</TabsTrigger>
+              <TabsTrigger value="cost">Coût de revient</TabsTrigger>
             </TabsList>
 
             <TabsContent value="production" className="space-y-6">
@@ -650,6 +688,10 @@ const Production = () => {
                   </CardContent>
                 </Card>
               </div>
+            </TabsContent>
+
+            <TabsContent value="cost" className="space-y-6">
+              <CostPerTonCalculator />
             </TabsContent>
 
             <TabsContent value="traceability" className="space-y-6">
